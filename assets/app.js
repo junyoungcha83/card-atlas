@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v63';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v64';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -521,6 +521,7 @@ function renderHome(){
         <button class="home-card" data-k="religion"><span class="hc-emo">🙏</span><b>세계종교</b><small>우리나라 · 세계 종교의 흐름</small></button>
         <button class="home-card" data-k="geo"><img class="hc-emo hc-emo-img" src="assets/maps/kr.svg" alt="한반도"><b>한국지리</b><small>전국 도·시·군·구 · 과거도시</small></button>
         <button class="home-card" data-k="liq"><span class="hc-emo">🍺</span><b>술의 역사</b><small>${LIQUORS.length}종 · 원료·제조법·숙성·향미</small></button>
+        <button class="home-card" data-k="hoe"><span class="hc-emo">🐟</span><b>제철 회</b><small>${HOE_FISH.length}종 · 계절별 · 지역별 지도</small></button>
         <button class="home-card" data-k="zodiac"><span class="hc-emo">🐉</span><b>띠와 별자리</b><small>12지 · 황도 12궁 · 나의 띠/별자리</small></button>
       </div>
     </div>`;
@@ -1472,6 +1473,217 @@ function renderLiqDetail(id){
 }
 function infoLine(k,v){ return `<p class="lq-sm"><b>${esc(k)}</b> ${esc(v)}</p>`; }
 
+// ── 제철 회 (계절별 · 지역별) — 자료는 assets/hoe.js ──
+const hoeFish = id => HOE_FISH.find(f=>f.id===id);
+const hoeSlot = f => 'hoe-'+f.id;
+// 이달의 수산물로 뽑힌 달 목록 [{y,m,url,with}]
+function hoeMonths(f){
+  const a=(f.mof||[]).map(id=>{ const x=HOE_MOF[id]; return x&&{y:x[0],m:x[1],with:x[2],url:hoeMofUrl(id)}; }).filter(Boolean);
+  for(const [y,m,k] of (f.extraMonths||[])) a.push({y,m,with:'',url:(HOE_SRC[k]||[])[1]||''});
+  return a.sort((p,q)=>p.y-q.y||p.m-q.m);
+}
+const hoeSeasonOfMonth = m => HOE_SEASONS.find(s=>s.months.includes(m));
+// 계절: 2번 이상 뽑힌 계절 모두 — 없으면 가장 많이 뽑힌 계절(동점이면 모두)
+function hoeSeasons(f){
+  const n={}; for(const x of hoeMonths(f)){ const s=hoeSeasonOfMonth(x.m).id; n[s]=(n[s]||0)+1; }
+  const two=HOE_SEASONS.map(s=>s.id).filter(id=>(n[id]||0)>=2);
+  if(two.length) return two;
+  const max=Math.max(0,...Object.values(n)); return HOE_SEASONS.map(s=>s.id).filter(id=>max&&n[id]===max);
+}
+const hoeInSeason = sid => HOE_FISH.filter(f=>hoeSeasons(f).includes(sid));
+const hoeRegionName = id => (HOE_REGIONS.find(r=>r.id===id)||{}).name||id;
+
+// 생선 그림 — 생김새 설명을 보고 모양 몇 가지로 그린 일러스트(200×110)
+function hoeFishSVG(f){
+  const c=f.color, b=f.belly, sp=f.spots||'#333', uid='g'+f.id;
+  const grad=`<defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+  const eye=(x,y,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x-0.8}" cy="${y}" r="${r*0.55}" fill="#111"/>`;
+  const dots=(n,x0,x1,y0,y1,r)=>{ let h=0,o=''; for(let i=0;i<n;i++){ h=(h*9301+49297+i*7)%233280; const x=x0+(x1-x0)*((h%97)/97), y=y0+(y1-y0)*(((h/97|0)%89)/89); o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${sp}" opacity=".75"/>`; } return o; };
+  let body='';
+  switch(f.shape){
+    case 'flatL': case 'flatR': {
+      body=`<g ${f.shape==='flatR'?'transform="translate(200 0) scale(-1 1)"':''}>
+        <path d="M30 55 C40 18 120 12 160 40 L192 26 L186 55 L192 84 L160 70 C120 98 40 92 30 55Z" fill="${c}" opacity=".55"/>
+        <path d="M38 55 C48 26 120 22 156 44 C162 55 162 55 156 66 C120 88 48 84 38 55Z" fill="url(#${uid})"/>
+        ${dots(f.spots?16:0,60,150,36,74,2.2)}${eye(56,42,5)}${eye(66,35,5)}
+        <path d="M38 58 Q44 62 50 60" stroke="#222" stroke-width="1.6" fill="none"/></g>`; break; }
+    case 'tongue':
+      body=`<path d="M18 55 C20 30 70 26 150 36 C176 40 186 48 190 55 C186 62 176 70 150 74 C70 84 20 80 18 55Z" fill="${c}" opacity=".55"/>
+        <path d="M24 55 C26 34 70 31 148 40 C170 44 180 50 182 55 C180 60 170 66 148 70 C70 79 26 76 24 55Z" fill="url(#${uid})"/>${eye(36,48,3.2)}${eye(42,44,3.2)}`; break;
+    case 'deep': case 'rock': {
+      const rock=f.shape==='rock';
+      body=`<path d="M150 55 L188 30 L182 55 L188 82Z" fill="${c}"/>
+        <path d="M44 30 ${rock?'L52 14 L60 26 L68 10 L76 24 L86 8 L96 22 L106 10 L114 24 L124 14 L132 30':'Q80 4 130 26'} L132 40Z" fill="${c}" opacity=".85"/>
+        <path d="M20 58 C26 30 70 18 110 24 C140 30 156 44 156 55 C156 68 140 82 110 88 C70 94 26 84 20 58Z" fill="url(#${uid})"/>
+        <path d="M90 88 L104 100 L112 86Z" fill="${c}" opacity=".85"/>
+        ${f.stripes?[60,78,96,114,132].map(x=>`<path d="M${x} 26 Q${x+4} 56 ${x} 86" stroke="#2a333a" stroke-width="3" opacity=".25" fill="none"/>`).join(''):''}
+        ${f.bands?[56,82,108].map(x=>`<path d="M${x} 28 L${x+12} 84" stroke="#1d1b17" stroke-width="7" opacity=".28"/>`).join('')+`<path d="M40 44 L58 60" stroke="#111" stroke-width="3" opacity=".6"/><path d="M42 50 L52 70" stroke="#111" stroke-width="3" opacity=".6"/>`:''}
+        ${f.spots&&!f.bands?dots(14,50,140,30,74,2.4):''}${eye(40,48,rock?6.5:5.5)}<path d="M21 60 L32 62" stroke="#222" stroke-width="2"/>`; break; }
+    case 'diamond':
+      body=`<path d="M146 55 L192 22 L178 55 L192 92Z" fill="${c}"/>
+        <path d="M28 55 L92 10 L150 55 L92 100Z" fill="url(#${uid})" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>${eye(46,50,4)}<path d="M28 56 L33 57" stroke="#222" stroke-width="1.6"/>`; break;
+    case 'eel':
+      body=`<path d="M12 60 C40 44 70 46 100 56 C130 66 160 70 194 58 C170 76 136 80 104 72 C74 64 44 64 16 70Z" fill="url(#${uid})" stroke="${c}" stroke-width="2"/>
+        <path d="M40 50 C70 40 110 54 140 62 C162 67 182 64 194 58" stroke="#222" stroke-width="2.5" opacity=".55" fill="none"/>
+        ${f.dots?Array.from({length:12},(_,i)=>`<circle cx="${34+i*13}" cy="${61+Math.sin(i/2)*3}" r="1.6" fill="#fff"/>`).join(''):''}
+        ${f.teeth?`<path d="M12 60 L22 57 L13 64" fill="none" stroke="#fff" stroke-width="1.2"/>`:''}${eye(24,57,3.4)}`; break;
+    case 'puffer':
+      body=`<path d="M148 56 L184 38 L178 56 L184 74Z" fill="${c}"/>
+        <ellipse cx="94" cy="58" rx="62" ry="40" fill="url(#${uid})"/>
+        ${dots(f.spots?8:0,70,130,30,56,3)}<circle cx="122" cy="48" r="8" fill="${sp}" opacity=".85"/>
+        <path d="M112 34 L124 22 L128 36Z" fill="${c}"/>${eye(54,46,7)}<path d="M33 62 Q38 66 33 70" stroke="#222" stroke-width="2.4" fill="none"/>`; break;
+    case 'dried':
+      body=`<path d="M10 14 L190 14" stroke="#8b7355" stroke-width="2"/>
+        ${[30,82,134].map(x=>`<g transform="translate(${x} 14)"><path d="M0 0 C-10 20 -12 60 0 92 C12 60 10 20 0 0Z" fill="${c}" stroke="${b}" stroke-width="2"/><path d="M0 6 L0 86" stroke="${b}" stroke-width="1.5" opacity=".7"/><circle cx="0" cy="8" r="3" fill="#2a1d12"/></g>`).join('')}`; break;
+    default: { // spindle — 방추형
+      const L=f.long?1:0, D=f.deepish?6:0;
+      body=`<path d="M${156+L*10} 55 L192 ${28-D/2} L184 55 L192 ${82+D/2}Z" fill="${c}"/>
+        <path d="M70 ${33-D} Q90 ${14-D} 110 ${33-D}Z" fill="${c}" opacity=".9"/><path d="M118 ${36-D/2} L${150+L*6} ${37-D/2} L${132+L*4} ${44-D/2}Z" fill="${c}" opacity=".9"/>
+        <path d="M12 56 C30 ${32-D} 120 ${28-D} ${162+L*10} 55 C120 ${82+D} 30 ${80+D} 12 56Z" fill="url(#${uid})"/>
+        <path d="M100 ${78+D/2} L112 ${90+D/2} L118 ${76+D/2}Z" fill="${c}" opacity=".85"/>
+        ${f.waves?[40,62,84,106,128].map(x=>`<path d="M${x} 38 q6 6 0 12 q-6 6 0 12" stroke="#10201e" stroke-width="2.4" fill="none" opacity=".8"/>`).join(''):''}
+        ${f.stripe?`<path d="M20 52 C60 48 120 50 ${160+L*10} 55" stroke="${f.stripe}" stroke-width="3" fill="none" opacity=".9"/>`:''}
+        ${f.spot1?`<circle cx="54" cy="48" r="5" fill="#3b2a1c" opacity=".8"/>`:''}
+        ${f.scutes?`<path d="M90 56 L${160} 55" stroke="#dfe7e2" stroke-width="3.5" stroke-dasharray="3 2"/>`:''}
+        ${f.spots?dots(f.spotsSmall?18:22,40,150,36,54,f.spotsSmall?1.6:2.6):''}
+        ${eye(32,50,f.id==='jeongaengi'?6.5:5)}<path d="M38 48 Q42 56 38 66" stroke="#000" stroke-width="1.2" opacity=".35" fill="none"/>
+        <path d="M12 57 L22 58" stroke="#222" stroke-width="1.6"/>`; }
+  }
+  return `<svg class="hoe-svg" viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" aria-label="${esc(f.name)} 그림">${grad}${body}</svg>`;
+}
+// 그림 칸 — 사진이 올라와 있으면 사진, 없으면 일러스트(편집 모드에서 + 로 사진 올리기)
+function hoePic(f, cls){
+  const slot=hoeSlot(f), up=IMG_SET.has(slot);
+  return `<div class="${cls}" data-upslot="${slot}">
+    <img src="${imgURL(slot,'')}" alt="" loading="lazy" ${up?'':'style="display:none"'} onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <span class="hoe-ph" ${up?'style="display:none"':''}>${hoeFishSVG(f)}</span></div>`;
+}
+function hoeCard(f){
+  const ss=hoeSeasons(f).map(id=>HOE_SEASONS.find(s=>s.id===id));
+  return `<button class="hoe-card" data-id="${f.id}">
+    ${hoePic(f,'hoe-pic')}
+    <div class="hoe-cbody">
+      <div class="hoe-ctop"><b>${esc(f.name)}</b>${f.alias?`<small>${esc(f.alias)}</small>`:''}</div>
+      <div class="hoe-tags">${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name}</span>`).join('')}${f.regions.map(r=>`<span class="rg">📍${esc(hoeRegionName(r))}</span>`).join('')}</div>
+      <p class="hoe-sum">${esc(f.look[0]||'')}</p>
+      <p class="hoe-meta">🔪 부위 ${f.parts.length?f.parts.map(p=>esc(p[0])).join(' · '):'<i>자료 없음</i>'}  ·  🍽️ ${esc((f.eat[0]||'').split(' — ')[0]||'자료 없음')}</p>
+    </div></button>`;
+}
+function hoeBindCards(){ APP.querySelectorAll('.hoe-card,.hoe-tag,.hoe-pin').forEach(b=>b.onclick=e=>{ if(e.target.closest('.up-ov')) return; nav('hoed='+b.dataset.id); }); }
+
+// 홈: 계절별(2×2 네모) | 지역별(지도) 탭
+let HOE_REGION='S', HOE_SEASON_F='all';
+function renderHoe(tab){
+  KIND='hoe';
+  const isMap=tab==='map';
+  const now=hoeSeasonOfMonth(new Date().getMonth()+1).id;
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="home">‹ 홈</button><div class="bar-title">🐟 제철 회</div><div class="bar-count">${HOE_FISH.length}종</div></div>
+    <div class="hoe-tabs"><button class="${isMap?'':'on'}" data-t="season">🗓️ 계절별</button><button class="${isMap?'on':''}" data-t="map">🗺️ 지역별</button></div>
+    <div class="lq-wrap" id="hoeBody"></div>`;
+  document.getElementById('home').onclick=()=>history.back();
+  APP.querySelectorAll('.hoe-tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#hoe'+(b.dataset.t==='map'?'=map':'')); renderHoe(b.dataset.t); });
+  const body=document.getElementById('hoeBody');
+  if(!isMap){
+    body.innerHTML=`
+      <p class="hoe-lead">우리나라 횟집에서 계절마다 맛이 오르는 생선이에요. 계절을 고르세요.</p>
+      <div class="hoe-seasons">${HOE_SEASONS.map(s=>{ const l=hoeInSeason(s.id);
+        return `<button class="hoe-season ${s.id===now?'now':''}" data-s="${s.id}" style="--c:${s.color}">
+          <span class="hoe-s-emo">${s.emoji}</span><b>${s.name}</b><small>${s.months.join('·')}월</small>
+          <span class="hoe-s-list">${l.map(f=>esc(f.name)).join(' · ')}</span>${s.id===now?'<i>지금 제철</i>':''}</button>`; }).join('')}</div>
+      <p class="lq-note lq-foot">제철은 해양수산부 ‘이달의 수산물’(2018~2026)로 뽑힌 달을 계절별로 모아 정했어요. 두 계절에 걸친 생선은 양쪽에 다 나와요.</p>`;
+    body.querySelectorAll('.hoe-season').forEach(b=>b.onclick=()=>nav('hoes='+b.dataset.s));
+  } else renderHoeMap(body);
+  window.scrollTo(0,0);
+}
+function renderHoeSeason(sid){
+  const s=HOE_SEASONS.find(x=>x.id===sid); if(!s){ renderHoe('season'); return; }
+  KIND='hoe';
+  const list=hoeInSeason(sid);
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="back">‹ 제철 회</button><div class="bar-title">${s.emoji} ${s.name} 제철 회</div>
+      <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
+    <div class="lq-wrap">
+      <div class="hoe-snav">${HOE_SEASONS.map(x=>`<button class="lq-chip ${x.id===sid?'on':''}" data-s="${x.id}">${x.emoji} ${x.name}</button>`).join('')}</div>
+      <div class="hoe-list">${list.map(hoeCard).join('')}</div>
+      <p class="lq-note lq-foot">카드를 누르면 생김새·주로 나오는 지역·부위별 특징·맛있게 먹는 법이 나와요.</p>
+    </div>`;
+  document.getElementById('back').onclick=()=>history.back();
+  document.getElementById('editBtn').onclick=toggleEdit;
+  APP.querySelectorAll('.hoe-snav button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#hoes='+b.dataset.s); renderHoeSeason(b.dataset.s); });
+  hoeBindCards(); decorateUploads(APP);
+  window.scrollTo(0,0);
+}
+
+// 지역별 지도 — 바탕 SVG(tools/build-hoe-map.mjs)와 같은 투영으로 위치를 계산한다
+const HOE_H = 540;   // hoe_kr.svg 높이(빌드 출력과 같게)
+const HOE_PROJ = { lon0:123.0, lon1:132.0, lat0:32.2, lat1:38.75, W:600 };
+function hoeXY(lon, lat){
+  const K=Math.cos(36*Math.PI/180), s=HOE_PROJ.W/((HOE_PROJ.lon1-HOE_PROJ.lon0)*K), H=Math.round((HOE_PROJ.lat1-HOE_PROJ.lat0)*s);
+  return [((lon-HOE_PROJ.lon0)*K*s/HOE_PROJ.W*100), ((HOE_PROJ.lat1-lat)*s/H*100)];
+}
+// 바다 이름표가 놓이는 칸(지도 대비 %) — 고른 지역의 생선 이름을 이 칸에 띄운다
+const HOE_BOX = { W:[1,9,32,52], S:[46,70,53,29], E:[74,9,25,44], J:[1,79,32,20], L:[36,9,22,8] };
+function renderHoeMap(body){
+  const sf=HOE_SEASON_F;
+  const pass=f=> sf==='all' || hoeSeasons(f).includes(sf);
+  const inReg=r=>HOE_FISH.filter(f=>f.regions.includes(r)&&pass(f));
+  const pins=[]; HOE_FISH.filter(pass).forEach(f=>(f.pins||[]).forEach(p=>pins.push({f,p})));
+  const reg=HOE_REGION, list=inReg(reg), box=HOE_BOX[reg];
+  body.innerHTML=`
+    <div class="hoe-snav"><button class="lq-chip ${sf==='all'?'on':''}" data-s="all">전체</button>${HOE_SEASONS.map(x=>`<button class="lq-chip ${x.id===sf?'on':''}" data-s="${x.id}">${x.emoji} ${x.name}</button>`).join('')}</div>
+    <div class="hoe-map">
+      <img src="assets/maps/hoe_kr.svg" alt="대한민국 지도">
+      ${HOE_REGIONS.map(r=>{ const [x,y]=[r.x/600*100,r.y/HOE_H*100], n=inReg(r.id).length;
+        return `<button class="hoe-rg ${r.id===reg?'on':''}" data-r="${r.id}" style="left:${x}%;top:${y}%">${r.emoji} ${r.name}<small>${n}</small></button>`; }).join('')}
+      <div class="hoe-box" style="left:${box[0]}%;top:${box[1]}%;width:${box[2]}%;height:${box[3]}%">${list.map(f=>`<button class="hoe-tag" data-id="${f.id}">${esc(f.name)}</button>`).join('')}</div>
+      ${pins.map(({f,p})=>{ const [x,y]=hoeXY(p[1],p[2]); return `<button class="hoe-pin${x>62?' l':''}" data-id="${f.id}" style="left:${x}%;top:${y}%" title="${esc(p[0])} — ${esc(p[3])}"><i></i><span>${esc(f.name)}<small>${esc(p[0])}</small></span></button>`; }).join('')}
+    </div>
+    <p class="hoe-lead">📍 <b>${esc(hoeRegionName(reg))}</b> — ${list.length}종${sf!=='all'?` (${HOE_SEASONS.find(x=>x.id===sf).name} 제철)`:''}. 지도에서 바다 이름을 누르면 그 바다의 생선이 나와요. 노란 점은 이름난 산지예요.</p>
+    <div class="hoe-list">${list.map(hoeCard).join('')||'<p class="lq-empty">이 계절에 이 지역 자료가 없어요.</p>'}</div>
+    <p class="lq-note lq-foot">지역은 한국민족문화대백과사전·해양수산부 자료에 적힌 분포예요. ‘전 연안’에 사는 생선은 서해·남해·동해 모두에 나와요.</p>`;
+  body.querySelectorAll('.hoe-rg').forEach(b=>b.onclick=()=>{ HOE_REGION=b.dataset.r; renderHoeMap(body); });
+  body.querySelectorAll('.hoe-snav button').forEach(b=>b.onclick=()=>{ HOE_SEASON_F=b.dataset.s; renderHoeMap(body); });
+  hoeBindCards();
+}
+
+function renderHoeDetail(id){
+  const f=hoeFish(id); if(!f){ renderHoe('season'); return; }
+  KIND='hoe';
+  const NA='<p><span class="lq-na">확인된 자료 없음</span></p>';
+  const ss=hoeSeasons(f).map(x=>HOE_SEASONS.find(s=>s.id===x));
+  const months=hoeMonths(f);
+  const srcs=[...(f.src||[]).map(k=>HOE_SRC[k]).filter(Boolean), ...months.map(x=>[`해양수산부 ${x.y}년 ${x.m}월 이달의 수산물${x.with?`(${x.with})`:''} — 수협 게시`, x.url])].filter((v,i,a)=>a.findIndex(w=>w[1]===v[1])===i);
+  const ul=a=>a.length?`<ul class="lq-ul">${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:NA;
+  const mini=`<div class="hoe-mini"><img src="assets/maps/hoe_kr.svg" alt="">${f.regions.map(r=>{ const R=HOE_REGIONS.find(x=>x.id===r); return `<span class="hoe-rg on ro" style="left:${R.x/600*100}%;top:${R.y/HOE_H*100}%">${R.emoji} ${R.name}</span>`; }).join('')}${(f.pins||[]).map(p=>{ const [x,y]=hoeXY(p[1],p[2]); return `<span class="hoe-pin ro${x>62?' l':''}" style="left:${x}%;top:${y}%"><i></i><span>${esc(p[0])}</span></span>`; }).join('')}</div>`;
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="back">‹ 제철 회</button><div class="bar-title">🐟 ${esc(f.name)}</div>
+      <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
+    <div class="geo-detail lq-detail hoe-detail">
+      ${hoePic(f,'hoe-dpic')}
+      <div class="hoe-dhead"><h2>${esc(f.name)}</h2>${f.alias?`<div class="c-en">${esc(f.alias)}</div>`:''}
+        <div class="hoe-tags">${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name} 제철</span>`).join('')}</div></div>
+      <dl class="info-grid">
+        ${infoRow('분류', f.family)}${f.sci?infoRow('학명', f.sci):''}${f.size?infoRow('크기', f.size):''}
+        ${infoRow('주로 나오는 바다', f.regions.map(hoeRegionName).join(' · '))}
+      </dl>
+      <div class="c-sec"><h3>1. 제철</h3><p>${esc(f.seasonNote||'')}</p>
+        <p class="lq-sm">해양수산부 ‘이달의 수산물’ 선정: ${months.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${x.y}.${x.m}</a>`).join(' · ')}</p></div>
+      <div class="c-sec"><h3>2. 주로 나오는 지역</h3><p>${esc(f.where)}</p>${mini}
+        ${(f.pins||[]).length?`<ul class="lq-ul">${f.pins.map(p=>`<li><b>${esc(p[0])}</b> <small>${esc(p[3])}</small></li>`).join('')}</ul>`:''}</div>
+      <div class="c-sec"><h3>3. 생김새</h3>${ul(f.look)}<p class="lq-sm">그림은 생김새 설명을 보고 그린 일러스트예요. 편집 모드(✎)에서 실제 사진을 넣을 수 있어요.</p></div>
+      <div class="c-sec"><h3>4. 부위별 특징</h3>${f.parts.length?`<dl class="hoe-parts">${f.parts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${f.partsSrc?`<p class="lq-sm">출처: ${esc(HOE_SRC[f.partsSrc][0])}</p>`:''}`:NA}</div>
+      <div class="c-sec"><h3>5. 맛있게 먹는 방법</h3>${ul(f.eat)}</div>
+      ${(f.tips||[]).length?`<div class="c-sec"><h3>💡 알아두면 좋아요</h3>${ul(f.tips)}</div>`:''}
+      <div class="c-sec"><h3>출처</h3><ol class="lq-src">${srcs.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
+        <p class="lq-sm">확인 ${HOE_CHECKED}. 한국민족문화대백과사전은 공공누리로 이용할 수 있어요.</p></div>
+    </div>`;
+  document.getElementById('back').onclick=()=>history.back();
+  document.getElementById('editBtn').onclick=toggleEdit;
+  decorateUploads(APP);
+  window.scrollTo(0,0);
+}
+
 function nav(hash){ history.pushState(null,'','#'+hash); route(); }
 
 function openDeck(kind, it=0, sd=0, cont=''){
@@ -1670,6 +1882,12 @@ function route(){
   if(wt){ renderTLState('worldhist', wt[1]); return; }
   const zd=h.match(/^zodiac(?:=([a-z]+))?$/i);
   if(zd){ renderZodiac(zd[1]||'ji'); return; }
+  const ho=h.match(/^hoe(?:=(map))?$/i);
+  if(ho){ renderHoe(ho[1]?'map':'season'); return; }
+  const hs=h.match(/^hoes=([a-z]+)$/i);
+  if(hs){ renderHoeSeason(hs[1]); return; }
+  const hd=h.match(/^hoed=([a-z]+)$/i);
+  if(hd){ renderHoeDetail(hd[1]); return; }
   if(h==='liq'){ renderLiqHome(); return; }
   if(h==='liqall'){ renderLiqIndex(); return; }
   const lx=h.match(/^liqx=([a-z]+)$/i);
