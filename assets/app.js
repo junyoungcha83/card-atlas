@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v66';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v67';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1721,25 +1721,40 @@ function hoeTunaSVG(){
     ${Object.entries(label).map(([id,[x,y,t]])=>`<text x="${x}" y="${y}" data-z="${id}">${t}</text>`).join('')}
   </svg>`;
 }
+function hoeTunaPic(z, name){
+  const slot='hoe-tuna-'+z, up=IMG_SET.has(slot), ph=HOE_TUNA_PHOTO[z];
+  const src=up?imgURL(slot,''):(ph?`assets/hoe/tuna-${z}.jpg`:'');
+  return `<div class="tuna-pic" data-upslot="${slot}">${src?`<img src="${src}" alt="참치 ${esc(name)} 사진" loading="lazy">`:`<span class="tuna-nopic">사진 없음<small>✎ 편집에서 올리기</small></span>`}</div>`;
+}
+function hoeTunaCredit(z){
+  if(IMG_SET.has('hoe-tuna-'+z)) return '<small class="tuna-cr">사진: 직접 올린 사진</small>';
+  const p=HOE_TUNA_PHOTO[z]; if(!p) return '';
+  return `<small class="tuna-cr">사진(${esc(p.cap)}): <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a> · <a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a></small>`;
+}
 function hoeTunaHTML(f){
   const T=f.tuna, src=k=>{ const s=HOE_SRC[k]; return s?`<a href="${esc(s[1])}" target="_blank" rel="noopener">${k.startsWith('suhyup')?'수협':k.startsWith('brunch')?'개인 글':'백과'}</a>`:''; };
+  const cmp=['akami','chutoro','otoro'].map(z=>{ const it=T.parts[0].items.find(i=>i[0]===z); return `<figure data-z="${z}">${hoeTunaPic(z,it[1])}<figcaption><b>${esc(it[1])}</b> ${esc(it[2].split(' · ')[0])}</figcaption></figure>`; }).join('<span class="tuna-arrow">→</span>');
   return `<div class="c-sec"><h3>🐟 참치 종류</h3>
       <dl class="hoe-parts">${T.kinds.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <p class="lq-sm">${esc(T.kindsNote)}</p></div>
+    <div class="c-sec"><h3>🎨 지방에 따라 달라지는 색</h3>
+      <div class="tuna-cmp">${cmp}</div>
+      <p class="lq-sm">지방이 거의 없는 속살은 완전 붉은색, 지방이 적당한 중뱃살은 약한 붉은빛, 지방이 많은 대뱃살은 지방의 하얀 결이 보여요(개인 글). 세 장 모두 같은 사람이 같은 가게에서 찍은 초밥 사진이에요.</p></div>
     <div class="c-sec"><h3>🔪 참치 부위 지도</h3>
       <div class="tuna-map">${hoeTunaSVG()}</div>
       <p class="lq-sm">부위를 누르면 아래 설명으로 이동해요. 위치는 이해를 돕는 대략적인 개념도예요.</p>
-      ${T.parts.map(g=>`<h4 class="tuna-g">${esc(g.g)}</h4><dl class="hoe-parts tuna-parts">${g.items.map(([z,k,a,v,ss])=>`<div id="tz-${z}" data-z="${z}"><dt>${esc(k)}${a?`<small>${esc(a)}</small>`:''}</dt><dd>${esc(v)} <span class="tuna-src">${ss.map(src).join(' · ')}</span></dd></div>`).join('')}</dl>`).join('')}
+      ${T.parts.map(g=>`<h4 class="tuna-g">${esc(g.g)}</h4><div class="tuna-parts">${g.items.map(([z,k,a,v,ss])=>`<div class="tuna-row" id="tz-${z}" data-z="${z}">${hoeTunaPic(z,k)}<div class="tuna-txt"><b>${esc(k)}</b>${a?`<small class="tuna-al">${esc(a)}</small>`:''}<p>${esc(v)} <span class="tuna-src">${ss.map(src).join(' · ')}</span></p>${hoeTunaCredit(z)}</div></div>`).join('')}</div>`).join('')}
+      <p class="lq-sm">정확한 사진을 찾은 부위(속살·중뱃살·대뱃살)만 넣었어요. 나머지 부위는 오른쪽 위 ✎(편집)을 누르고 사진 칸의 ＋ 로 직접 찍은 사진을 올릴 수 있어요.</p>
     </div>
     <div class="c-sec"><h3>🍽️ 참치 먹는 순서</h3>
       <ol class="tuna-order">${T.order.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
       <p class="lq-sm">${esc(T.orderNote)}</p></div>`;
 }
 function hoeTunaBind(){
-  const pick=z=>{ APP.querySelectorAll('.tz,.tuna-svg text,.tuna-parts>div').forEach(e=>e.classList.toggle('on', e.dataset.z===z));
+  const pick=z=>{ APP.querySelectorAll('.tz,.tuna-svg text,.tuna-row').forEach(e=>e.classList.toggle('on', e.dataset.z===z));
     const row=document.getElementById('tz-'+z); if(row) row.scrollIntoView({behavior:'smooth',block:'center'}); };
   APP.querySelectorAll('.tz,.tuna-svg text').forEach(e=>e.addEventListener('click',()=>pick(e.dataset.z)));
-  APP.querySelectorAll('.tuna-parts>div').forEach(e=>e.addEventListener('click',()=>{ APP.querySelectorAll('.tz,.tuna-svg text,.tuna-parts>div').forEach(x=>x.classList.toggle('on', x.dataset.z===e.dataset.z)); APP.querySelector('.tuna-map').scrollIntoView({behavior:'smooth',block:'center'}); }));
+  APP.querySelectorAll('.tuna-row').forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('.up-ov,a')) return; APP.querySelectorAll('.tz,.tuna-svg text,.tuna-row').forEach(x=>x.classList.toggle('on', x.dataset.z===e.dataset.z)); APP.querySelector('.tuna-map').scrollIntoView({behavior:'smooth',block:'center'}); }));
 }
 
 function nav(hash){ history.pushState(null,'','#'+hash); route(); }

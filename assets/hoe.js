@@ -452,3 +452,11 @@ HOE_FISH.push(
     tips:['임진왜란 때 이순신 수군이 청어를 잡아 군량과 바꾸었다는 『난중일기』 기록이 있어요.','과메기는 원래 청어로 만들었어요 → 겨울 탭의 과메기 카드'],
     src:['ek_cheongeo'] },
 );
+
+// 참치 부위 사진 — 위키미디어 공용. 같은 사람이 같은 자리에서 찍은 초밥 3장이라 색 비교에 알맞다.
+//   정확한 사진을 찾지 못한 부위(가마살·배꼽살·볼살 등)는 비워 두고, 편집 모드에서 직접 올릴 수 있게 한다(슬롯 hoe-tuna-<부위>).
+const HOE_TUNA_PHOTO = {
+  akami:  { by:'Zheng Zhou', lic:'CC BY-SA 4.0', licUrl:'https://creativecommons.org/licenses/by-sa/4.0', page:'https://commons.wikimedia.org/wiki/File:Maguro_Akami_(lean_tuna)_Nigiri.jpg', cap:'아카미(속살) 초밥' },
+  chutoro:{ by:'Zheng Zhou', lic:'CC BY-SA 4.0', licUrl:'https://creativecommons.org/licenses/by-sa/4.0', page:'https://commons.wikimedia.org/wiki/File:Maguro_Chutoro_(moderately_fatty_tuna)_Nigiri.jpg', cap:'주도로(중뱃살) 초밥' },
+  otoro:  { by:'Zheng Zhou', lic:'CC BY-SA 4.0', licUrl:'https://creativecommons.org/licenses/by-sa/4.0', page:'https://commons.wikimedia.org/wiki/File:Maguro_Otoro_(fatty_tuna)_Nigiri.jpg', cap:'오도로(대뱃살) 초밥' },
+};

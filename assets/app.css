@@ -751,10 +751,27 @@ body.tl-wide #app{height:100%;height:100dvh;min-height:0;padding-bottom:0}
 .tuna-svg text{font-size:10.5px;font-weight:800;fill:#eef2fa;text-anchor:middle;cursor:pointer;paint-order:stroke;stroke:#0c1a33;stroke-width:2.5px}
 .tuna-svg text.on{fill:#ffcf5a}
 .tuna-g{margin:12px 0 2px;font-size:.86rem;color:var(--text)}
-.tuna-parts>div{cursor:pointer;scroll-margin:80px}
-.tuna-parts>div.on{border-color:#ffcf5a;box-shadow:0 0 0 1px #ffcf5a inset}
-.tuna-parts dt small{display:block;color:var(--muted);font-size:.68rem;font-weight:600}
 .tuna-src{font-size:.68rem;color:var(--muted)}
 .tuna-src a{color:#9cc2ff}
 .tuna-order{margin:6px 0 0;padding-left:22px;line-height:1.7;font-size:.9rem;columns:2}
 .hoe-tabs button{font-size:.9rem}
+
+.tuna-parts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.tuna-row{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:8px;cursor:pointer;scroll-margin:80px}
+.tuna-row.on{border-color:#ffcf5a;box-shadow:0 0 0 1px #ffcf5a inset}
+.tuna-pic{position:relative;width:112px;height:84px;flex:none;border-radius:10px;overflow:hidden;background:#0f1630;display:flex;align-items:center;justify-content:center}
+.tuna-pic img{width:100%;height:100%;object-fit:cover}
+.tuna-nopic{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:.72rem;font-weight:700;text-align:center}
+.tuna-nopic small{font-size:.62rem;font-weight:600;opacity:.8}
+.tuna-txt{min-width:0}
+.tuna-txt b{color:#ffcf5a;font-size:.95rem}
+.tuna-al{margin-left:6px;color:var(--muted);font-size:.7rem}
+.tuna-txt p{margin:3px 0 0;font-size:.84rem;line-height:1.5}
+.tuna-cr{display:block;margin-top:3px;color:var(--muted);font-size:.64rem}
+.tuna-cr a{color:#9cc2ff}
+.tuna-cmp{display:flex;align-items:center;gap:4px;margin-top:6px}
+.tuna-cmp figure{flex:1;margin:0;min-width:0}
+.tuna-cmp .tuna-pic{width:100%;height:auto;aspect-ratio:4/3}
+.tuna-cmp figcaption{text-align:center;font-size:.72rem;color:var(--muted);margin-top:3px}
+.tuna-cmp figcaption b{color:var(--text)}
+.tuna-arrow{color:var(--muted);font-weight:800;flex:none}
