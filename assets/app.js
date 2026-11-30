@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v65';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v66';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1490,7 +1490,8 @@ function hoeSeasons(f){
   if(two.length) return two;
   const max=Math.max(0,...Object.values(n)); return HOE_SEASONS.map(s=>s.id).filter(id=>max&&n[id]===max);
 }
-const hoeInSeason = sid => HOE_FISH.filter(f=>hoeSeasons(f).includes(sid));
+const hoeInSeason = sid => HOE_FISH.filter(f=>!f.extra&&hoeSeasons(f).includes(sid));
+const hoeExtras = () => HOE_FISH.filter(f=>f.extra);
 const hoeRegionName = id => (HOE_REGIONS.find(r=>r.id===id)||{}).name||id;
 
 // 생선 그림 — 생김새 설명을 보고 모양 몇 가지로 그린 일러스트(200×110)
@@ -1565,14 +1566,14 @@ function hoeCredit(f){
   return `<p class="hoe-credit">사진: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a> · <a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a> · 위키미디어 공용 (크기 줄임)</p>`;
 }
 function hoeCard(f){
-  const ss=hoeSeasons(f).map(id=>HOE_SEASONS.find(s=>s.id===id));
+  const ss=f.extra?[{color:'#b7a6ff',emoji:'🐟',name:'그외'}]:hoeSeasons(f).map(id=>HOE_SEASONS.find(s=>s.id===id));
   return `<button class="hoe-card" data-id="${f.id}">
     ${hoePic(f,'hoe-pic')}
     <div class="hoe-cbody">
       <div class="hoe-ctop"><b>${esc(f.name)}</b>${f.alias?`<small>${esc(f.alias)}</small>`:''}</div>
       <div class="hoe-tags">${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name}</span>`).join('')}${f.regions.map(r=>`<span class="rg">📍${esc(hoeRegionName(r))}</span>`).join('')}</div>
       <p class="hoe-sum">${esc(f.look[0]||'')}</p>
-      <p class="hoe-meta">🔪 부위 ${f.parts.length?f.parts.map(p=>esc(p[0])).join(' · '):'<i>자료 없음</i>'}  ·  🍽️ ${esc((f.eat[0]||'').split(' — ')[0]||'자료 없음')}</p>
+      <p class="hoe-meta">🔪 부위 ${f.tuna?f.tuna.parts.flatMap(g=>g.items).length+'곳 자세히':f.parts.length?f.parts.map(p=>esc(p[0])).join(' · '):'<i>자료 없음</i>'}  ·  🍽️ ${esc((f.eat[0]||'').split(' — ')[0]||'자료 없음')}</p>
     </div></button>`;
 }
 function hoeBindCards(){ APP.querySelectorAll('.hoe-card,.hoe-tag,.hoe-pin').forEach(b=>b.onclick=e=>{ if(e.target.closest('.up-ov')) return; nav('hoed='+b.dataset.id); }); }
@@ -1581,16 +1582,23 @@ function hoeBindCards(){ APP.querySelectorAll('.hoe-card,.hoe-tag,.hoe-pin').for
 let HOE_REGION='S', HOE_SEASON_F='all';
 function renderHoe(tab){
   KIND='hoe';
-  const isMap=tab==='map';
+  const isMap=tab==='map', isEtc=tab==='etc';
   const now=hoeSeasonOfMonth(new Date().getMonth()+1).id;
   APP.innerHTML=`
     <div class="bar"><button class="bar-btn" id="home">‹ 홈</button><div class="bar-title">🐟 제철 회</div><div class="bar-count">${HOE_FISH.length}종</div></div>
-    <div class="hoe-tabs"><button class="${isMap?'':'on'}" data-t="season">🗓️ 계절별</button><button class="${isMap?'on':''}" data-t="map">🗺️ 지역별</button></div>
+    <div class="hoe-tabs"><button class="${isMap||isEtc?'':'on'}" data-t="season">🗓️ 계절별</button><button class="${isMap?'on':''}" data-t="map">🗺️ 지역별</button><button class="${isEtc?'on':''}" data-t="etc">🐟 그외</button></div>
     <div class="lq-wrap" id="hoeBody"></div>`;
   document.getElementById('home').onclick=()=>history.back();
-  APP.querySelectorAll('.hoe-tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#hoe'+(b.dataset.t==='map'?'=map':'')); renderHoe(b.dataset.t); });
+  APP.querySelectorAll('.hoe-tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#hoe'+(b.dataset.t==='season'?'':'='+b.dataset.t)); renderHoe(b.dataset.t); });
   const body=document.getElementById('hoeBody');
-  if(!isMap){
+  if(isEtc){
+    const ex=hoeExtras();
+    body.innerHTML=`
+      <p class="hoe-lead">계절 칸에 들어가지 않은, 횟집에서 이름난 생선이에요. 참치는 부위별 정보를 따로 모았어요.</p>
+      <div class="hoe-list">${ex.map(hoeCard).join('')}</div>
+      <p class="lq-note lq-foot">이 탭의 생선은 계절별·지역별 화면에는 나오지 않아요. 해양수산부 이달의 수산물로 뽑힌 적이 있으면 상세 화면에 적어 두었어요.</p>`;
+    hoeBindCards(); decorateUploads(APP);
+  } else if(!isMap){
     body.innerHTML=`
       <p class="hoe-lead">우리나라 횟집에서 계절마다 맛이 오르는 생선이에요. 계절을 고르세요.</p>
       <div class="hoe-seasons">${HOE_SEASONS.map(s=>{ const l=hoeInSeason(s.id);
@@ -1632,7 +1640,7 @@ function hoeXY(lon, lat){
 const HOE_BOX = { W:[1,9,32,52], S:[46,70,53,29], E:[74,9,25,44], J:[1,79,32,20], L:[36,9,22,8] };
 function renderHoeMap(body){
   const sf=HOE_SEASON_F;
-  const pass=f=> sf==='all' || hoeSeasons(f).includes(sf);
+  const pass=f=> !f.extra && (sf==='all' || hoeSeasons(f).includes(sf));
   const inReg=r=>HOE_FISH.filter(f=>f.regions.includes(r)&&pass(f));
   const pins=[]; HOE_FISH.filter(pass).forEach(f=>(f.pins||[]).forEach(p=>pins.push({f,p})));
   const reg=HOE_REGION, list=inReg(reg), box=HOE_BOX[reg];
@@ -1657,7 +1665,7 @@ function renderHoeDetail(id){
   const f=hoeFish(id); if(!f){ renderHoe('season'); return; }
   KIND='hoe';
   const NA='<p><span class="lq-na">확인된 자료 없음</span></p>';
-  const ss=hoeSeasons(f).map(x=>HOE_SEASONS.find(s=>s.id===x));
+  const ss=f.extra?[]:hoeSeasons(f).map(x=>HOE_SEASONS.find(s=>s.id===x));
   const months=hoeMonths(f);
   const srcs=[...(f.src||[]).map(k=>HOE_SRC[k]).filter(Boolean), ...months.map(x=>[`해양수산부 ${x.y}년 ${x.m}월 이달의 수산물${x.with?`(${x.with})`:''} — 수협 게시`, x.url])].filter((v,i,a)=>a.findIndex(w=>w[1]===v[1])===i);
   const ul=a=>a.length?`<ul class="lq-ul">${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:NA;
@@ -1668,17 +1676,18 @@ function renderHoeDetail(id){
     <div class="geo-detail lq-detail hoe-detail">
       ${hoePic(f,'hoe-dpic')}${hoeCredit(f)}
       <div class="hoe-dhead"><h2>${esc(f.name)}</h2>${f.alias?`<div class="c-en">${esc(f.alias)}</div>`:''}
-        <div class="hoe-tags">${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name} 제철</span>`).join('')}</div></div>
+        <div class="hoe-tags">${f.extra?'<span style="--c:#b7a6ff">🐟 그외</span>':''}${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name} 제철</span>`).join('')}</div></div>
       <dl class="info-grid">
         ${infoRow('분류', f.family)}${f.sci?infoRow('학명', f.sci):''}${f.size?infoRow('크기', f.size):''}
         ${infoRow('주로 나오는 바다', f.regions.map(hoeRegionName).join(' · '))}
       </dl>
       <div class="c-sec"><h3>1. 제철</h3><p>${esc(f.seasonNote||'')}</p>
-        <p class="lq-sm">해양수산부 ‘이달의 수산물’ 선정: ${months.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${x.y}.${x.m}</a>`).join(' · ')}</p></div>
+        ${months.length?'':'<!--'}<p class="lq-sm">해양수산부 ‘이달의 수산물’ 선정: ${months.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${x.y}.${x.m}</a>`).join(' · ')}</p>${months.length?'':'-->'}</div>
       <div class="c-sec"><h3>2. 주로 나오는 지역</h3><p>${esc(f.where)}</p>${mini}
         ${(f.pins||[]).length?`<ul class="lq-ul">${f.pins.map(p=>`<li><b>${esc(p[0])}</b> <small>${esc(p[3])}</small></li>`).join('')}</ul>`:''}</div>
       <div class="c-sec"><h3>3. 생김새</h3>${ul(f.look)}<p class="lq-sm">위 사진은 위키미디어 공용의 자유 라이선스 사진이에요. 오른쪽 위 ✎(편집)을 누르고 사진의 ＋ 를 누르면 직접 찍은 사진으로 바꿀 수 있어요(× 로 지우면 원래 사진으로 돌아와요).</p></div>
-      <div class="c-sec"><h3>4. 부위별 특징</h3>${f.parts.length?`<dl class="hoe-parts">${f.parts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${f.partsSrc?`<p class="lq-sm">출처: ${esc(HOE_SRC[f.partsSrc][0])}</p>`:''}`:NA}</div>
+      ${f.tuna?hoeTunaHTML(f):''}
+      <div class="c-sec"><h3>4. 부위별 특징</h3>${f.tuna?'<p>위 ‘참치 부위 지도’를 보세요.</p>':f.parts.length?`<dl class="hoe-parts">${f.parts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${f.partsSrc?`<p class="lq-sm">출처: ${esc(HOE_SRC[f.partsSrc][0])}</p>`:''}`:NA}</div>
       <div class="c-sec"><h3>5. 맛있게 먹는 방법</h3>${ul(f.eat)}</div>
       ${(f.tips||[]).length?`<div class="c-sec"><h3>💡 알아두면 좋아요</h3>${ul(f.tips)}</div>`:''}
       <div class="c-sec"><h3>출처</h3><ol class="lq-src">${srcs.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
@@ -1686,8 +1695,51 @@ function renderHoeDetail(id){
     </div>`;
   document.getElementById('back').onclick=()=>history.back();
   document.getElementById('editBtn').onclick=toggleEdit;
+  if(f.tuna) hoeTunaBind();
   decorateUploads(APP);
   window.scrollTo(0,0);
+}
+
+// 참치 부위 지도 — 부위 위치는 개념도(대략적인 위치). 부위를 누르면 아래 설명이 강조된다
+const HOE_TUNA_ZONES = {   // 400×170 개념도 안의 칸(몸 모양으로 잘림)
+  crown:'M58 40 L104 34 L108 56 L62 58Z', eye:'M50 58 L78 58 L78 80 L50 80Z', cheek:'M66 82 L104 78 L106 104 L70 108Z',
+  palate:'M22 84 L50 82 L52 96 L24 98Z', throat:'M54 108 L104 108 L106 132 L60 130Z',
+  kama:'M108 90 L136 88 L138 140 L108 138Z', navel:'M138 118 L170 116 L172 146 L138 146Z',
+  otoro:'M170 108 L236 104 L240 150 L172 150Z', chutoro:'M138 92 L300 88 L300 106 L236 104 L170 108 L138 116Z',
+  sedoro:'M108 20 L320 30 L320 62 L108 60Z', akami:'M108 60 L320 62 L310 88 L138 92 L108 90Z',
+  tail:'M300 88 L320 62 L330 30 L360 40 L360 140 L300 150Z',
+};
+function hoeTunaSVG(){
+  const body='M18 92 C30 60 70 34 130 26 C210 18 280 34 330 66 L392 20 L376 86 L392 152 L330 110 C280 140 210 156 130 150 C70 144 30 120 18 92Z';
+  const zones=Object.entries(HOE_TUNA_ZONES).map(([id,d])=>`<path class="tz" data-z="${id}" d="${d}" clip-path="url(#tunaBody)"/>`).join('');
+  const label={crown:[82,48,'정수리'],eye:[64,70,'눈살'],cheek:[86,95,'볼살'],palate:[36,91,'입천장'],throat:[82,121,'목살'],kama:[122,115,'가마'],navel:[155,133,'배꼽'],otoro:[204,130,'대뱃살'],chutoro:[230,98,'중뱃살'],sedoro:[214,44,'등살'],akami:[214,76,'속살'],tail:[332,92,'꼬리']};
+  return `<svg class="tuna-svg" viewBox="0 0 400 170" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="tunaBody"><path d="${body}"/></clipPath></defs>
+    <path d="${body}" fill="#22344f" stroke="#7d93b5" stroke-width="1.5"/>${zones}
+    <path d="${body}" fill="none" stroke="#a8bbd8" stroke-width="1.5"/>
+    <circle cx="62" cy="68" r="5" fill="#0d1626" stroke="#cfd8e6"/>
+    ${Object.entries(label).map(([id,[x,y,t]])=>`<text x="${x}" y="${y}" data-z="${id}">${t}</text>`).join('')}
+  </svg>`;
+}
+function hoeTunaHTML(f){
+  const T=f.tuna, src=k=>{ const s=HOE_SRC[k]; return s?`<a href="${esc(s[1])}" target="_blank" rel="noopener">${k.startsWith('suhyup')?'수협':k.startsWith('brunch')?'개인 글':'백과'}</a>`:''; };
+  return `<div class="c-sec"><h3>🐟 참치 종류</h3>
+      <dl class="hoe-parts">${T.kinds.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <p class="lq-sm">${esc(T.kindsNote)}</p></div>
+    <div class="c-sec"><h3>🔪 참치 부위 지도</h3>
+      <div class="tuna-map">${hoeTunaSVG()}</div>
+      <p class="lq-sm">부위를 누르면 아래 설명으로 이동해요. 위치는 이해를 돕는 대략적인 개념도예요.</p>
+      ${T.parts.map(g=>`<h4 class="tuna-g">${esc(g.g)}</h4><dl class="hoe-parts tuna-parts">${g.items.map(([z,k,a,v,ss])=>`<div id="tz-${z}" data-z="${z}"><dt>${esc(k)}${a?`<small>${esc(a)}</small>`:''}</dt><dd>${esc(v)} <span class="tuna-src">${ss.map(src).join(' · ')}</span></dd></div>`).join('')}</dl>`).join('')}
+    </div>
+    <div class="c-sec"><h3>🍽️ 참치 먹는 순서</h3>
+      <ol class="tuna-order">${T.order.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+      <p class="lq-sm">${esc(T.orderNote)}</p></div>`;
+}
+function hoeTunaBind(){
+  const pick=z=>{ APP.querySelectorAll('.tz,.tuna-svg text,.tuna-parts>div').forEach(e=>e.classList.toggle('on', e.dataset.z===z));
+    const row=document.getElementById('tz-'+z); if(row) row.scrollIntoView({behavior:'smooth',block:'center'}); };
+  APP.querySelectorAll('.tz,.tuna-svg text').forEach(e=>e.addEventListener('click',()=>pick(e.dataset.z)));
+  APP.querySelectorAll('.tuna-parts>div').forEach(e=>e.addEventListener('click',()=>{ APP.querySelectorAll('.tz,.tuna-svg text,.tuna-parts>div').forEach(x=>x.classList.toggle('on', x.dataset.z===e.dataset.z)); APP.querySelector('.tuna-map').scrollIntoView({behavior:'smooth',block:'center'}); }));
 }
 
 function nav(hash){ history.pushState(null,'','#'+hash); route(); }
@@ -1888,8 +1940,8 @@ function route(){
   if(wt){ renderTLState('worldhist', wt[1]); return; }
   const zd=h.match(/^zodiac(?:=([a-z]+))?$/i);
   if(zd){ renderZodiac(zd[1]||'ji'); return; }
-  const ho=h.match(/^hoe(?:=(map))?$/i);
-  if(ho){ renderHoe(ho[1]?'map':'season'); return; }
+  const ho=h.match(/^hoe(?:=(map|etc))?$/i);
+  if(ho){ renderHoe(ho[1]||'season'); return; }
   const hs=h.match(/^hoes=([a-z]+)$/i);
   if(hs){ renderHoeSeason(hs[1]); return; }
   const hd=h.match(/^hoed=([a-z]+)$/i);
