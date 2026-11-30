@@ -69,6 +69,31 @@ const HOE_MOF = {
 };
 const hoeMofUrl = id => `https://www.suhyup.co.kr/bbs/suhyup/73/${id}/artclView.do`;
 
+// 실제 사진 — 위키미디어 공용(Wikimedia Commons) 자유 라이선스 사진을 720px로 줄여 assets/hoe/<id>.jpg 로 넣었다.
+//   표시 순서: 편집 모드로 직접 올린 사진(hoe-<id> 슬롯) > 이 사진 > 그림. 저작자·라이선스는 상세 화면 사진 아래에 표시.
+const HOE_PHOTO = {
+  dodari:{"by": "Syrio", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Pleuronichthys_cornutus_at_Osaka_aquarium.jpg"},
+  sungeo:{"by": "Diego Delso", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:M%C3%BAjol_(Mugil_cephalus),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2021-09-09,_DD_25.jpg"},
+  neopchi:{"by": "User:Vmenkov", "lic": "CC BY-SA 3.0", "licUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "page": "https://commons.wikimedia.org/wiki/File:Paralichthys-olivaceus-Federal-Way-3583.jpg"},
+  urak:{"by": "OpenCage", "lic": "CC BY-SA 2.5", "licUrl": "https://creativecommons.org/licenses/by-sa/2.5", "page": "https://commons.wikimedia.org/wiki/File:Sebastes_schlegelii_by_OpenCage_2.jpg"},
+  chamdom:{"by": "Miya", "lic": "CC BY-SA 3.0", "licUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "page": "https://commons.wikimedia.org/wiki/File:Pagrus_major_Red_seabream_ja01.jpg"},
+  nongeo:{"by": "Izuzuki", "lic": "CC BY-SA 3.0", "licUrl": "https://creativecommons.org/licenses/by-sa/3.0", "page": "https://commons.wikimedia.org/wiki/File:Suzuki201302.jpg"},
+  byeongeo:{"by": "Hamid Badar Osmany", "lic": "CC BY 3.0", "licUrl": "https://creativecommons.org/licenses/by/3.0", "page": "https://commons.wikimedia.org/wiki/File:Pampus_argenteus_1.jpg"},
+  gaetjangeo:{"by": "James Lin", "lic": "CC BY 3.0", "licUrl": "https://creativecommons.org/licenses/by/3.0", "page": "https://commons.wikimedia.org/wiki/File:Muraenesox_cinereus.JPG"},
+  bungjangeo:{"by": "Daiju Azuma", "lic": "CC BY-SA 2.5", "licUrl": "https://creativecommons.org/licenses/by-sa/2.5", "page": "https://commons.wikimedia.org/wiki/File:Conger_myriaster.jpg"},
+  jeongaengi:{"by": "Izuzuki", "lic": "CC BY 2.5", "licUrl": "https://creativecommons.org/licenses/by/2.5", "page": "https://commons.wikimedia.org/wiki/File:MaAji.jpg"},
+  seodae:{"by": "BEDO (Thailand)", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Cynoglossus_monopus.jpg"},
+  jeoneo:{"by": "Jjw", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Konosirus_punctatus_in_store.jpg"},
+  godeungeo:{"by": "Wibowo Djatmiko (Wie146)", "lic": "CC BY-SA 3.0", "licUrl": "https://creativecommons.org/licenses/by-sa/3.0", "page": "https://commons.wikimedia.org/wiki/File:Scombe_japo_120213-23616_tdp.JPG"},
+  samchi:{"by": "re_nebel", "lic": "CC BY 4.0", "licUrl": "https://creativecommons.org/licenses/by/4.0", "page": "https://commons.wikimedia.org/wiki/File:Scomberomorus_niphonius.jpg"},
+  gamseongdom:{"by": "Rakurakuda", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:%E3%82%AF%E3%83%AD%E3%83%80%E3%82%A4.jpg"},
+  bangeo:{"by": "E-190's", "lic": "CC BY-SA 3.0", "licUrl": "https://creativecommons.org/licenses/by-sa/3.0", "page": "https://commons.wikimedia.org/wiki/File:Seriola_quinqueradiata_(200810).jpg"},
+  gwamegi:{"by": "Hyeon-Jeong Suk", "lic": "CC BY 2.0", "licUrl": "https://creativecommons.org/licenses/by/2.0", "page": "https://commons.wikimedia.org/wiki/File:Gwamegi.jpg"},
+  bogeo:{"by": "Totti", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Takifugu_rubripes_AQUAS.jpg"},
+  songeo:{"by": "Jony Cooper", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Cherry_salmon.jpg"},
+  mineo:{"by": "Sadopaul", "lic": "CC BY-SA 4.0", "licUrl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Miichthys_miiuy_at_Sinan_in_2026_(6).jpg"},
+};
+
 // 생선 — mof: 이달의 수산물 글 번호(제철 근거), extraMonths: 수협 게시판 밖 근거 [연,월,출처키]
 //   shape: 그림 모양(spindle 방추형 · flatL/flatR 넙치·도다리 · tongue 서대 · deep 도미형 · rock 볼락형 · diamond 병어 · eel 장어 · puffer 복어 · dried 과메기)
 //   pins: 지도에 따로 찍는 곳 [이름, 경도, 위도, 설명]

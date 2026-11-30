@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v64';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v65';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1551,12 +1551,18 @@ function hoeFishSVG(f){
   }
   return `<svg class="hoe-svg" viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" aria-label="${esc(f.name)} 그림">${grad}${body}</svg>`;
 }
-// 그림 칸 — 사진이 올라와 있으면 사진, 없으면 일러스트(편집 모드에서 + 로 사진 올리기)
+// 그림 칸 — 직접 올린 사진(편집 모드) > 위키미디어 공용 사진(assets/hoe) > 일러스트
 function hoePic(f, cls){
-  const slot=hoeSlot(f), up=IMG_SET.has(slot);
+  const slot=hoeSlot(f), up=IMG_SET.has(slot), ph=HOE_PHOTO[f.id];
+  const src=up?imgURL(slot,''):(ph?`assets/hoe/${f.id}.jpg`:'');
   return `<div class="${cls}" data-upslot="${slot}">
-    <img src="${imgURL(slot,'')}" alt="" loading="lazy" ${up?'':'style="display:none"'} onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-    <span class="hoe-ph" ${up?'style="display:none"':''}>${hoeFishSVG(f)}</span></div>`;
+    <img src="${src}" alt="${esc(f.name)} 사진" loading="lazy" ${src?'':'style="display:none"'} onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <span class="hoe-ph" ${src?'style="display:none"':''}>${hoeFishSVG(f)}</span></div>`;
+}
+function hoeCredit(f){
+  if(IMG_SET.has(hoeSlot(f))) return '<p class="hoe-credit">사진: 직접 올린 사진</p>';
+  const p=HOE_PHOTO[f.id]; if(!p) return '<p class="hoe-credit">그림: 생김새 설명을 보고 그린 일러스트</p>';
+  return `<p class="hoe-credit">사진: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a> · <a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a> · 위키미디어 공용 (크기 줄임)</p>`;
 }
 function hoeCard(f){
   const ss=hoeSeasons(f).map(id=>HOE_SEASONS.find(s=>s.id===id));
@@ -1660,7 +1666,7 @@ function renderHoeDetail(id){
     <div class="bar"><button class="bar-btn" id="back">‹ 제철 회</button><div class="bar-title">🐟 ${esc(f.name)}</div>
       <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
     <div class="geo-detail lq-detail hoe-detail">
-      ${hoePic(f,'hoe-dpic')}
+      ${hoePic(f,'hoe-dpic')}${hoeCredit(f)}
       <div class="hoe-dhead"><h2>${esc(f.name)}</h2>${f.alias?`<div class="c-en">${esc(f.alias)}</div>`:''}
         <div class="hoe-tags">${ss.map(s=>`<span style="--c:${s.color}">${s.emoji} ${s.name} 제철</span>`).join('')}</div></div>
       <dl class="info-grid">
@@ -1671,7 +1677,7 @@ function renderHoeDetail(id){
         <p class="lq-sm">해양수산부 ‘이달의 수산물’ 선정: ${months.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${x.y}.${x.m}</a>`).join(' · ')}</p></div>
       <div class="c-sec"><h3>2. 주로 나오는 지역</h3><p>${esc(f.where)}</p>${mini}
         ${(f.pins||[]).length?`<ul class="lq-ul">${f.pins.map(p=>`<li><b>${esc(p[0])}</b> <small>${esc(p[3])}</small></li>`).join('')}</ul>`:''}</div>
-      <div class="c-sec"><h3>3. 생김새</h3>${ul(f.look)}<p class="lq-sm">그림은 생김새 설명을 보고 그린 일러스트예요. 편집 모드(✎)에서 실제 사진을 넣을 수 있어요.</p></div>
+      <div class="c-sec"><h3>3. 생김새</h3>${ul(f.look)}<p class="lq-sm">위 사진은 위키미디어 공용의 자유 라이선스 사진이에요. 오른쪽 위 ✎(편집)을 누르고 사진의 ＋ 를 누르면 직접 찍은 사진으로 바꿀 수 있어요(× 로 지우면 원래 사진으로 돌아와요).</p></div>
       <div class="c-sec"><h3>4. 부위별 특징</h3>${f.parts.length?`<dl class="hoe-parts">${f.parts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${f.partsSrc?`<p class="lq-sm">출처: ${esc(HOE_SRC[f.partsSrc][0])}</p>`:''}`:NA}</div>
       <div class="c-sec"><h3>5. 맛있게 먹는 방법</h3>${ul(f.eat)}</div>
       ${(f.tips||[]).length?`<div class="c-sec"><h3>💡 알아두면 좋아요</h3>${ul(f.tips)}</div>`:''}

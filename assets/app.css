@@ -737,3 +737,6 @@ body.tl-wide #app{height:100%;height:100dvh;min-height:0;padding-bottom:0}
 .hoe-parts dt{font-weight:800;color:#ffcf5a;font-size:.86rem}
 .hoe-parts dd{margin:0;font-size:.86rem;line-height:1.45}
 .hoe-detail .lq-sm a{color:#9cc2ff}
+
+.hoe-credit{margin:-2px auto 8px;max-width:420px;text-align:center;font-size:.68rem;color:var(--muted)}
+.hoe-credit a{color:#9cc2ff}
