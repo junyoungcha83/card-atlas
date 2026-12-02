@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v67';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v68';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -522,6 +522,7 @@ function renderHome(){
         <button class="home-card" data-k="geo"><img class="hc-emo hc-emo-img" src="assets/maps/kr.svg" alt="한반도"><b>한국지리</b><small>전국 도·시·군·구 · 과거도시</small></button>
         <button class="home-card" data-k="liq"><span class="hc-emo">🍺</span><b>술의 역사</b><small>${LIQUORS.length}종 · 원료·제조법·숙성·향미</small></button>
         <button class="home-card" data-k="hoe"><span class="hc-emo">🐟</span><b>제철 회</b><small>${HOE_FISH.length}종 · 계절별 · 지역별 지도</small></button>
+        <button class="home-card" data-k="money"><span class="hc-emo">💰</span><b>화폐</b><small>${mnCount()}종 · 한국 옛날 돈 · 세계 ${MONEY_WORLD.length}개국</small></button>
         <button class="home-card" data-k="zodiac"><span class="hc-emo">🐉</span><b>띠와 별자리</b><small>12지 · 황도 12궁 · 나의 띠/별자리</small></button>
       </div>
     </div>`;
@@ -1757,6 +1758,182 @@ function hoeTunaBind(){
   APP.querySelectorAll('.tuna-row').forEach(e=>e.addEventListener('click',ev=>{ if(ev.target.closest('.up-ov,a')) return; APP.querySelectorAll('.tz,.tuna-svg text,.tuna-row').forEach(x=>x.classList.toggle('on', x.dataset.z===e.dataset.z)); APP.querySelector('.tuna-map').scrollIntoView({behavior:'smooth',block:'center'}); }));
 }
 
+// ── 화폐 (한국 지금·옛날 · 세계) — 자료는 assets/money.js, 사진 출처는 assets/money-photo.js ──
+// 사진 순서: 편집 모드로 직접 올린 사진(슬롯 mn-<키>) > 위키미디어 공용 사진(assets/money/<키>.jpg) > 설명용 그림(SVG)
+const MN_PHOTO = typeof MONEY_PHOTO!=='undefined' ? MONEY_PHOTO : {};
+function mnAll(){
+  const out=[];
+  MONEY_KR_NOW.notes.concat(MONEY_KR_NOW.coins).forEach(it=>out.push({it, where:'kr'}));
+  MONEY_KR_ERAS.forEach(e=>e.items.forEach(it=>out.push({it, where:'past', era:e})));
+  MONEY_WORLD.forEach(c=>c.notes.concat(c.coins).forEach(it=>out.push({it, where:'world', c})));
+  return out;
+}
+let _mnIndex=null;
+const mnFind = id => { if(!_mnIndex){ _mnIndex={}; mnAll().forEach(x=>_mnIndex[x.it.id]=x); } return _mnIndex[id]; };
+const mnKey = (it, side, h) => it.id + (h!=null?'-h'+h:'') + '-' + side;
+const MN_COLORS=[['빨강','#d65a55'],['주황','#ee8a3c'],['노랑','#e3c04c'],['노란','#e3c04c'],['연두','#8cc95a'],['초록','#4fae78'],['올리브','#8f9a4c'],
+  ['하늘','#5fb6e6'],['청록','#3aa7a0'],['파랑','#4a86dc'],['파란','#4a86dc'],['라벤더','#a48fe0'],['자홍','#c759a8'],['보라','#8f62d0'],
+  ['분홍','#e27fa9'],['갈색','#9c6b45'],['초콜릿','#7a5034'],['회색','#8a93a6'],['돌','#8a93a6']];
+function mnColor(it){ const c=it.color||''; const m=MN_COLORS.find(([k])=>c.includes(k)); return m?m[1]:'#7c8db5'; }
+const mnShort = s => String(s||'').split(' — ')[0].replace(/\s*\([^)]*\)/g,'').trim();
+// 설명용 그림 — 실물을 흉내 내지 않고 액면·색·주요 소재만 보여 준다
+function mnSVG(it, side){
+  const subj = mnShort((side==='b'?it.b:it.f||[])[0]||'');
+  if(it.k==='c'){
+    const mat=(it.mat||'')+(it.v||'');
+    const metal = /금|gold/i.test(mat)?['#ffe59a','#c99a2e']: /^구리|구리씌움|황동|청동|철/.test(it.mat||'')&&!/백동|니켈|양백/.test(it.mat||'')?['#f0c48a','#a8683a']:['#eef1f6','#9aa3b4'];
+    return `<svg class="mn-svg coin" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="${esc(it.v)} 그림">
+      <defs><radialGradient id="cg${esc(it.id)}${side}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${metal[0]}"/><stop offset="1" stop-color="${metal[1]}"/></radialGradient></defs>
+      <circle cx="60" cy="60" r="56" fill="url(#cg${esc(it.id)}${side})" stroke="#00000040" stroke-width="2"/>
+      <circle cx="60" cy="60" r="47" fill="none" stroke="#00000030" stroke-width="1.5" stroke-dasharray="2 3"/>
+      <text x="60" y="${subj?58:66}" text-anchor="middle" font-size="${String(it.v).length>8?13:19}" font-weight="800" fill="#2a2a2a">${esc(String(it.v).split(' (')[0])}</text>
+      ${subj?`<text x="60" y="80" text-anchor="middle" font-size="10" fill="#333">${esc(subj.slice(0,10))}</text>`:''}
+    </svg>`;
+  }
+  const col=mnColor(it);
+  return `<svg class="mn-svg note" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-label="${esc(it.v)} 그림">
+    <rect x="2" y="2" width="236" height="116" rx="10" fill="${col}" opacity=".9"/>
+    <rect x="10" y="10" width="220" height="100" rx="6" fill="none" stroke="#ffffff70" stroke-width="2"/>
+    <circle cx="${side==='b'?60:180}" cy="60" r="34" fill="#ffffff2a" stroke="#ffffff66"/>
+    <text x="${side==='b'?60:180}" y="66" text-anchor="middle" font-size="17" fill="#fff">${side==='b'?'뒷면':'앞면'}</text>
+    <text x="${side==='b'?222:20}" y="40" text-anchor="${side==='b'?'end':'start'}" font-size="24" font-weight="800" fill="#fff">${esc(String(it.v).split(' (')[0])}</text>
+    <text x="${side==='b'?222:20}" y="98" text-anchor="${side==='b'?'end':'start'}" font-size="11.5" fill="#fff">${esc(subj.slice(0,16))}</text>
+  </svg>`;
+}
+function mnPic(it, side, cls, h){
+  const key=mnKey(it, side, h), slot='mn-'+key, up=IMG_SET.has(slot), ph=MN_PHOTO[key];
+  const src=up?imgURL(slot,''):(ph?`assets/money/${key}.jpg`:'');
+  return `<div class="mn-pic ${it.k==='c'?'coin':'note'} ${cls||''}" data-upslot="${slot}">
+    ${src?`<img src="${src}" alt="${esc(it.v)} ${side==='b'?'뒷면':'앞면'}" loading="lazy" onerror="this.remove();this.nextElementSibling.style.display='flex'">`:''}
+    <span class="mn-ph" ${src?'style="display:none"':''}>${mnSVG(it, side)}</span></div>`;
+}
+function mnCredit(it, side, h){
+  const key=mnKey(it, side, h), slot='mn-'+key;
+  if(IMG_SET.has(slot)) return '<p class="mn-credit">사진: 직접 올린 사진</p>';
+  const p=MN_PHOTO[key];
+  if(!p) return `<p class="mn-credit">그림: 실물 사진이 아닌 설명용 그림${EDIT?' — ＋ 로 직접 찍은 사진을 올릴 수 있어요':''}</p>`;
+  const mark=p.mark==='ko'?' · ‘보기’ 표시(한국은행 화폐도안 이용기준)':p.mark==='en'?' · SPECIMEN 표시':'';
+  return `<p class="mn-credit">사진: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a> · <a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a> · 위키미디어 공용 (크기 줄임${mark})</p>`;
+}
+function mnCard(it){
+  const sub=mnShort((it.f||[])[0]||'');
+  return `<button class="mn-card ${it.k==='c'?'coin':''}" data-id="${it.id}">
+    ${mnPic(it,'f','')}
+    <b>${esc(it.name||it.v)}</b>
+    ${it.name&&it.name!==it.v?`<small class="mn-v">${esc(it.v)}</small>`:''}
+    ${sub?`<small>${esc(sub)}</small>`:''}
+    ${it.yr?`<i>${esc(String(it.yr).split(' (')[0])}</i>`:''}
+  </button>`;
+}
+function mnBindCards(root){ (root||APP).querySelectorAll('.mn-card').forEach(b=>b.onclick=e=>{ if(e.target.closest('.up-ov')) return; nav('moneyd='+b.dataset.id); }); }
+const mnCount = () => MONEY_KR_NOW.notes.length+MONEY_KR_NOW.coins.length+MONEY_KR_ERAS.reduce((n,e)=>n+e.items.length,0)+MONEY_WORLD.reduce((n,c)=>n+c.notes.length+c.coins.length,0);
+
+function renderMoney(tab){
+  KIND='money';
+  const T=[['kr','🇰🇷 지금 한국 돈'],['past','📜 옛날 한국 돈'],['world','🌍 세계 돈']];
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="home">‹ 홈</button><div class="bar-title">💰 화폐</div>
+      <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
+    <div class="hoe-tabs mn-tabs">${T.map(([k,t])=>`<button class="${k===tab?'on':''}" data-t="${k}">${t}</button>`).join('')}</div>
+    <div class="lq-wrap" id="mnBody"></div>`;
+  document.getElementById('home').onclick=()=>history.back();
+  document.getElementById('editBtn').onclick=toggleEdit;
+  APP.querySelectorAll('.mn-tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#money'+(b.dataset.t==='kr'?'':'='+b.dataset.t)); renderMoney(b.dataset.t); });
+  const body=document.getElementById('mnBody');
+  if(tab==='past'){
+    body.innerHTML=`<p class="hoe-lead">고려 시대 첫 금속 화폐부터, 지금은 쓰지 않는 대한민국 지폐·동전까지 시대 순서로 모았어요. 지금 쓰는 돈의 <b>바뀌기 전 도안</b>은 ‘지금 한국 돈’의 각 카드 안 ‘지난 도안’에 있어요.</p>
+      <div class="mn-eras">${MONEY_KR_ERAS.map(e=>`<a class="lq-chip" href="#mne-${e.id}">${e.emoji} ${esc(e.name)}</a>`).join('')}</div>
+      ${MONEY_KR_ERAS.map(e=>`<section class="mn-era" id="mne-${e.id}" style="--c:${e.color}">
+        <h3><span>${e.emoji}</span>${esc(e.name)} <small>${esc(e.years)}</small></h3>
+        <p class="hoe-lead">${esc(e.lead)}</p>
+        <div class="mn-grid${e.items.every(i=>i.k==='c')?' coins':''}">${e.items.map(mnCard).join('')}</div></section>`).join('')}`;
+    body.querySelectorAll('.mn-eras a').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({behavior:'smooth'}); });
+  } else if(tab==='world'){
+    body.innerHTML=`<p class="hoe-lead">나라를 고르면 화폐 단위, 지폐·동전 종류, 도안에 담긴 뜻을 볼 수 있어요. <b>📷</b> 표시가 있는 나라는 실제 사진, 나머지는 그 나라 화폐 사진의 재배포가 제한돼 설명용 그림으로 보여 줘요.</p>
+      ${MONEY_REGIONS.map(r=>{ const l=MONEY_WORLD.filter(c=>c.region===r); if(!l.length) return '';
+        return `<h3 class="mn-region">${esc(r)}</h3><div class="mn-countries">${l.map(c=>`<button class="mn-country" data-c="${c.id}">
+          <img src="https://flagcdn.com/w160/${c.flag}.png" alt="" onerror="this.style.visibility='hidden'">
+          <b>${esc(c.name)}</b><small>${esc(c.cur)} · ${esc(c.code)}</small><i>${c.photo?'📷 ':''}${c.notes.length+c.coins.length}종</i></button>`).join('')}</div>`; }).join('')}`;
+    body.querySelectorAll('.mn-country').forEach(b=>b.onclick=()=>nav('moneyc='+b.dataset.c));
+  } else {
+    const K=MONEY_KR_NOW;
+    body.innerHTML=`<p class="hoe-lead">${esc(K.intro)}</p>
+      <dl class="info-grid">${K.facts.map(([k,v])=>infoRow(k,v)).join('')}</dl>
+      <h3 class="mn-region">💵 지폐</h3><div class="mn-grid">${K.notes.map(mnCard).join('')}</div>
+      <h3 class="mn-region">🪙 동전</h3><div class="mn-grid coins">${K.coins.map(mnCard).join('')}</div>
+      <p class="lq-sm">지폐 사진에는 한국은행 화폐도안 이용기준에 따라 ‘보기’ 표시를 넣고 크기를 줄였어요.</p>`;
+  }
+  mnBindCards(body); decorateUploads(APP);
+  if(tab!=='past') window.scrollTo(0,0);
+}
+
+function renderMoneyCountry(cid){
+  const c=MONEY_WORLD.find(x=>x.id===cid); if(!c){ renderMoney('world'); return; }
+  KIND='money';
+  const srcs=(c.src||[]).map(k=>MONEY_SRC[k]).filter(Boolean).concat([MONEY_SRC.cur_rules]);
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="back">‹ 세계 돈</button><div class="bar-title">${esc(c.name)} ${esc(c.cur)}</div>
+      <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
+    <div class="geo-detail lq-detail">
+      <div class="mn-chead"><img src="https://flagcdn.com/w320/${c.flag}.png" alt="${esc(c.name)} 국기" onerror="this.style.visibility='hidden'">
+        <div><h2>${esc(c.cur)} <span class="mn-sym">${esc(c.sym)}</span></h2><div class="c-en">${esc(c.en)} · ${esc(c.code)}</div></div></div>
+      <dl class="info-grid">${infoRow('나라',c.name)}${infoRow('단위',c.sub)}${infoRow('발행',c.bank)}${infoRow('지폐·동전',`${c.notes.length}종 · ${c.coins.length}종`)}</dl>
+      <div class="c-sec"><p>${esc(c.intro)}</p></div>
+      <p class="mn-policy">${c.photo?'📷':'🖼️'} ${esc(c.policy)}</p>
+      <h3 class="mn-region">💵 지폐</h3><div class="mn-grid">${c.notes.map(mnCard).join('')}</div>
+      <h3 class="mn-region">🪙 동전</h3><div class="mn-grid coins">${c.coins.map(mnCard).join('')}</div>
+      ${(c.memo||[]).length?`<div class="c-sec"><h3>💡 알아두면 좋아요</h3><ul class="lq-ul">${c.memo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+      <div class="c-sec"><h3>출처</h3><ol class="lq-src">${srcs.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
+        <p class="lq-sm">확인 ${MONEY_CHECKED}. 도안 내용은 위 자료(각국 중앙은행 자료를 정리한 표)에서 옮겼어요.</p></div>
+    </div>`;
+  document.getElementById('back').onclick=()=>history.back();
+  document.getElementById('editBtn').onclick=toggleEdit;
+  mnBindCards(); decorateUploads(APP);
+  window.scrollTo(0,0);
+}
+
+function renderMoneyDetail(id){
+  const x=mnFind(id); if(!x){ renderMoney('kr'); return; }
+  const it=x.it; KIND='money';
+  const NA='<p><span class="lq-na">확인된 자료 없음</span></p>';
+  const where = x.where==='world' ? `${x.c.name} ${x.c.cur}` : x.where==='past' ? `${x.era.name} (${x.era.years})` : '대한민국 원';
+  const backT = x.where==='world' ? x.c.name : x.where==='past' ? '옛날 한국 돈' : '지금 한국 돈';
+  const srcKeys = (it.src || (x.c&&x.c.src) || []).concat(x.where!=='world'&&it.k==='n'&&x.where!=='past'?['bok_rule']:[]);
+  const srcs = [...new Set(srcKeys)].map(k=>MONEY_SRC[k]).filter(Boolean);
+  const ul = a => (a||[]).length?`<ul class="lq-ul mn-ul">${a.map(t=>{ const [h,...r]=String(t).split(' — '); return `<li><b>${esc(h)}</b>${r.length?` — ${esc(r.join(' — '))}`:''}</li>`; }).join('')}</ul>`:NA;
+  const oneShot = (it.img||[]).length===1;
+  const hasBack = !oneShot || (it.b||[]).length;
+  const sides = `<div class="mn-sides">
+      <figure>${mnPic(it,'f','big')}<figcaption>${oneShot&&MN_PHOTO[mnKey(it,'f')]?'앞면·뒷면':'앞면'}</figcaption>${mnCredit(it,'f')}</figure>
+      ${hasBack&&!(oneShot&&MN_PHOTO[mnKey(it,'f')])?`<figure>${mnPic(it,'b','big')}<figcaption>뒷면</figcaption>${mnCredit(it,'b')}</figure>`:''}
+    </div>`;
+  const hist = (it.hist||[]).length ? `<div class="c-sec"><h3>🕰️ 지난 도안</h3><div class="mn-hist">${it.hist.map((h,j)=>`
+      <div class="mn-hrow"><div class="mn-hpics">${mnPic({...it,f:[h.f||''],b:[h.b||'']},'f','sm',j)}${(h.img||[]).length>1?mnPic({...it,f:[h.f||''],b:[h.b||'']},'b','sm',j):''}</div>
+        <div><b>${esc(h.n)}</b><small>${esc(h.yr||'')}${h.end?' ~ '+esc(h.end):''}${h.size?' · '+esc(h.size):''}</small>
+        <p>앞: ${esc(h.f||'')}${h.b?`<br>뒤: ${esc(h.b)}`:''}</p>${MN_PHOTO[mnKey(it,'f',j)]?`<p class="mn-credit">사진: ${esc(MN_PHOTO[mnKey(it,'f',j)].by)} · ${esc(MN_PHOTO[mnKey(it,'f',j)].lic)}</p>`:''}</div></div>`).join('')}</div></div>` : '';
+  APP.innerHTML=`
+    <div class="bar"><button class="bar-btn" id="back">‹ ${esc(backT)}</button><div class="bar-title">${it.k==='c'?'🪙':'💵'} ${esc(it.name||it.v)}</div>
+      <button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="사진 편집">${EDIT?'✎ 편집중':'✎'}</button></div>
+    <div class="geo-detail lq-detail mn-detail">
+      ${sides}
+      <div class="hoe-dhead"><h2>${esc(it.name||it.v)}</h2><div class="c-en">${esc(where)} · ${it.k==='c'?'동전':'지폐'}</div></div>
+      <dl class="info-grid">
+        ${infoRow('액면', it.v)}${it.yr?infoRow('처음 발행', it.yr):''}${it.end?infoRow('발행 중지', it.end):''}
+        ${it.size?infoRow(it.k==='c'?'크기·무게':'크기', it.size):''}${it.color?infoRow('색', it.color):''}${it.mat?infoRow('재료', it.mat):''}${it.edge?infoRow('테두리', it.edge):''}
+      </dl>
+      <div class="c-sec"><h3>1. 앞면 도안과 뜻</h3>${ul(it.f)}</div>
+      <div class="c-sec"><h3>2. 뒷면 도안과 뜻</h3>${ul(it.b)}</div>
+      ${(it.memo||[]).length?`<div class="c-sec"><h3>💡 알아두면 좋아요</h3><ul class="lq-ul">${it.memo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+      ${hist}
+      <div class="c-sec"><h3>출처</h3><ol class="lq-src">${srcs.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
+        <p class="lq-sm">확인 ${MONEY_CHECKED}. 오른쪽 위 ✎(편집)을 켜고 그림·사진의 ＋ 를 누르면 직접 찍은 사진으로 바꿀 수 있어요(× 로 지우면 원래대로).</p></div>
+    </div>`;
+  document.getElementById('back').onclick=()=>history.back();
+  document.getElementById('editBtn').onclick=toggleEdit;
+  decorateUploads(APP);
+  window.scrollTo(0,0);
+}
+
 function nav(hash){ history.pushState(null,'','#'+hash); route(); }
 
 function openDeck(kind, it=0, sd=0, cont=''){
@@ -1955,6 +2132,12 @@ function route(){
   if(wt){ renderTLState('worldhist', wt[1]); return; }
   const zd=h.match(/^zodiac(?:=([a-z]+))?$/i);
   if(zd){ renderZodiac(zd[1]||'ji'); return; }
+  const mo=h.match(/^money(?:=(past|world))?$/i);
+  if(mo){ renderMoney(mo[1]||'kr'); return; }
+  const mcn=h.match(/^moneyc=([a-z]+)$/i);
+  if(mcn){ renderMoneyCountry(mcn[1]); return; }
+  const mdt=h.match(/^moneyd=([a-z0-9-]+)$/i);
+  if(mdt){ renderMoneyDetail(mdt[1]); return; }
   const ho=h.match(/^hoe(?:=(map|etc))?$/i);
   if(ho){ renderHoe(ho[1]||'season'); return; }
   const hs=h.match(/^hoes=([a-z]+)$/i);
