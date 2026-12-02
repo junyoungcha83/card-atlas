@@ -20,6 +20,7 @@ OUT = os.path.join(ROOT, 'assets', 'money')
 PHOTO_JS = os.path.join(ROOT, 'assets', 'money-photo.js')
 UA = 'card-atlas-money/1.0 (personal educational app)'
 FORCE = '--force' in sys.argv
+FORCE_MARK = next((a.split('=')[1] for a in sys.argv if a.startswith('--force-mark=')), None)   # 예: --force-mark=en → SPECIMEN 지폐만 다시
 KO_FONT = '/System/Library/Fonts/AppleSDGothicNeo.ttc'
 EN_FONT = '/System/Library/Fonts/Supplemental/Arial Bold.ttf'
 
@@ -119,18 +120,19 @@ def stamp_ko(im, side, key=''):
     return im
 
 def stamp_en(im):
-    """'SPECIMEN' 대각선."""
+    """'SPECIMEN' — 작게, 가로로, 아래쪽 가운데(도안 한가운데를 가리지 않게)."""
     w, h = im.size
     layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    txt = Image.new('RGBA', (int(w * 1.2), int(h * 0.45)), (0, 0, 0, 0))
-    f = font(EN_FONT, int(h * 0.22))
-    td = ImageDraw.Draw(txt)
-    bb = td.textbbox((0, 0), 'SPECIMEN', font=f, stroke_width=3)
-    tx = (txt.width - (bb[2] - bb[0])) // 2; ty = (txt.height - (bb[3] - bb[1])) // 2 - bb[1]
-    td.text((tx, ty), 'SPECIMEN', font=f, fill=(210, 20, 30, 235), stroke_width=3, stroke_fill=(255, 255, 255, 235))
-    ang = -20 if w > h else -60
-    rt = txt.rotate(-ang, expand=True, resample=Image.BICUBIC)
-    layer.paste(rt, ((w - rt.width) // 2, (h - rt.height) // 2), rt)
+    d = ImageDraw.Draw(layer)
+    size = int(h * 0.11)
+    while True:
+        f = font(EN_FONT, size)
+        bb = d.textbbox((0, 0), 'SPECIMEN', font=f, stroke_width=2)
+        if bb[2] - bb[0] <= w * 0.5 or size <= 10: break
+        size -= 1
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    x = (w - tw) // 2 - bb[0]; y = int(h * 0.86) - th // 2 - bb[1]
+    d.text((x, y), 'SPECIMEN', font=f, fill=(210, 20, 30, 235), stroke_width=2, stroke_fill=(255, 255, 255, 235))
     return Image.alpha_composite(im.convert('RGBA'), layer).convert('RGB')
 
 def save(photo):
@@ -155,7 +157,7 @@ def main():
         if fn not in meta:
             miss.append(f'{key}  ← {fn}'); continue
         mi = meta[fn]
-        if FORCE or not os.path.exists(path):
+        if FORCE or FORCE_MARK == j['stamp'] or not os.path.exists(path):
             raw = fetch(mi['thumb'])
             if raw is None:
                 miss.append(f'{key}  ← {fn} (내려받기 실패 — 다시 실행)'); continue
