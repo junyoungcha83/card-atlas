@@ -30,7 +30,7 @@ vm.runInContext(fs.readFileSync(process.argv[1],'utf8').replace(/^const /gm,'var
 const out=[];
 const push=(it,cc,stampDefault)=>{
   const st = it.k!=='n' ? 'none' : (it.stamp===false ? 'none' : stampDefault);
-  (it.img||[]).forEach((f,i)=>out.push({key:it.id+(i?'-b':'-f'),file:f,kind:it.k,stamp:st}));
+  (it.img||[]).forEach((f,i)=>f&&out.push({key:it.id+(i?'-b':'-f'),file:f,kind:it.k,stamp:st}));
   (it.hist||[]).forEach((h,j)=>(h.img||[]).forEach((f,i)=>out.push({key:it.id+'-h'+j+(i?'-b':'-f'),file:f,kind:it.k,stamp:st})));
 };
 c.MONEY_KR_NOW.notes.concat(c.MONEY_KR_NOW.coins).forEach(it=>push(it,'kr','ko'));
@@ -102,12 +102,19 @@ def font(path, size):
     try: return ImageFont.truetype(path, size)
     except Exception: return ImageFont.load_default()
 
-def stamp_ko(im, side):
+# 원본에 이미 표시가 있는 지금 한국은행권(한국은행이 낸 견본 그림)
+#   앞면: 왼쪽 위에 한국은행의 '보기' 가 이미 있어 덧찍지 않는다.
+#   뒷면: 가운데에 'SPECIMEN' 이 크게 있어 '보기' 를 그 아래(왼쪽 아래)로 옮긴다.
+KO_SRC_MARKED = {'kr-n1000-f', 'kr-n5000-f', 'kr-n10000-f', 'kr-n50000-f'}
+KO_LOW = {'kr-n1000-b', 'kr-n5000-b', 'kr-n10000-b', 'kr-n50000-b'}
+
+def stamp_ko(im, side, key=''):
     """'보기' — 앞면은 왼쪽(초상은 오른쪽), 뒷면은 가운데 왼쪽. 불투명 빨강 + 흰 테두리."""
+    if key in KO_SRC_MARKED: return im
     w, h = im.size
     d = ImageDraw.Draw(im)
-    f = font(KO_FONT, int(h * 0.20))
-    x = int(w * (0.10 if side == 'f' else 0.30)); y = int(h * 0.38)
+    f = font(KO_FONT, int(h * (0.16 if key in KO_LOW else 0.20)))
+    x = int(w * (0.10 if side == 'f' else 0.30)); y = int(h * (0.66 if key in KO_LOW else 0.38))
     d.text((x, y), '보기', font=f, fill=(210, 20, 30), stroke_width=max(2, h // 90), stroke_fill=(255, 255, 255))
     return im
 
@@ -159,7 +166,7 @@ def main():
                 im = im.convert('RGB')
             cap = 640 if j['kind'] == 'n' else 360
             if max(im.size) > cap: im.thumbnail((cap, cap), Image.LANCZOS)
-            if j['stamp'] == 'ko': im = stamp_ko(im, key[-1])
+            if j['stamp'] == 'ko': im = stamp_ko(im, key[-1], key)
             elif j['stamp'] == 'en': im = stamp_en(im)
             im.save(path, 'JPEG', quality=82, optimize=True, progressive=True)
             print('  받음', key, flush=True)

@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v68';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v69';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1818,7 +1818,7 @@ function mnCredit(it, side, h){
 function mnCard(it){
   const sub=mnShort((it.f||[])[0]||'');
   return `<button class="mn-card ${it.k==='c'?'coin':''}" data-id="${it.id}">
-    ${mnPic(it,'f','')}
+    ${mnPic(it, !IMG_SET.has('mn-'+mnKey(it,'f')) && !MN_PHOTO[mnKey(it,'f')] && MN_PHOTO[mnKey(it,'b')] ? 'b' : 'f', '')}
     <b>${esc(it.name||it.v)}</b>
     ${it.name&&it.name!==it.v?`<small class="mn-v">${esc(it.v)}</small>`:''}
     ${sub?`<small>${esc(sub)}</small>`:''}
@@ -1901,7 +1901,7 @@ function renderMoneyDetail(id){
   const srcKeys = (it.src || (x.c&&x.c.src) || []).concat(x.where!=='world'&&it.k==='n'&&x.where!=='past'?['bok_rule']:[]);
   const srcs = [...new Set(srcKeys)].map(k=>MONEY_SRC[k]).filter(Boolean);
   const ul = a => (a||[]).length?`<ul class="lq-ul mn-ul">${a.map(t=>{ const [h,...r]=String(t).split(' — '); return `<li><b>${esc(h)}</b>${r.length?` — ${esc(r.join(' — '))}`:''}</li>`; }).join('')}</ul>`:NA;
-  const oneShot = (it.img||[]).length===1;
+  const oneShot = (it.img||[]).length===1 && !it.half;   // half: 사진 한 장에 한 면만 있음
   const hasBack = !oneShot || (it.b||[]).length;
   const sides = `<div class="mn-sides">
       <figure>${mnPic(it,'f','big')}<figcaption>${oneShot&&MN_PHOTO[mnKey(it,'f')]?'앞면·뒷면':'앞면'}</figcaption>${mnCredit(it,'f')}</figure>

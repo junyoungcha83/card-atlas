@@ -32,7 +32,7 @@ for (const [key, p] of Object.entries(PHOTO)) {
   if (!fs.existsSync(path.join(ROOT, 'assets/money', key + '.jpg'))) errs.push('사진 파일 없음: ' + key);
   if (!p.by || !p.lic || !p.page) errs.push('사진 출처 표기 빠짐: ' + key);
 }
-const want = all.reduce((n, it) => n + (it.img || []).length + (it.hist || []).reduce((m, h) => m + (h.img || []).length, 0), 0);
+const want = all.reduce((n, it) => n + (it.img || []).filter(Boolean).length + (it.hist || []).reduce((m, h) => m + (h.img || []).length, 0), 0);
 console.log(`화폐 ${all.length}개 · 나라 ${MONEY_WORLD.length}개 · 사진 요청 ${want}장 · 받은 사진 ${photos}장`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('이상 없음');

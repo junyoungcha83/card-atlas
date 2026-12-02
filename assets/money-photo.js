@@ -128,6 +128,18 @@ const MONEY_PHOTO = {
 "mark": "en",
 "page": "https://commons.wikimedia.org/wiki/File:50_Brazil_real_Second_Obverse.jpg"
 },
+"eu-c1-f": {
+"by": "Mark Morgan from Trinidad",
+"lic": "CC BY 2.0",
+"licUrl": "https://creativecommons.org/licenses/by/2.0",
+"page": "https://commons.wikimedia.org/wiki/File:Euro_5_cent_(Common_face)_(5131629928).jpg"
+},
+"eu-c10-f": {
+"by": "Mark Morgan from Trinidad",
+"lic": "CC BY 2.0",
+"licUrl": "https://creativecommons.org/licenses/by/2.0",
+"page": "https://commons.wikimedia.org/wiki/File:10_Euro_Common_(New_Design)_(5115768947).jpg"
+},
 "eu-n10-b": {
 "by": "Robert Kalina, redesign by Reinhold Gerstetter",
 "lic": "ECB decisions ECB/2003/4 and ECB/2003/5",
@@ -252,7 +264,7 @@ const MONEY_PHOTO = {
 "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "page": "https://commons.wikimedia.org/wiki/File:1_rupee_coin_(observe).png"
 },
-"in-c20-f": {
+"in-c20-b": {
 "by": "Rasalghul1711",
 "lic": "CC BY-SA 4.0",
 "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
