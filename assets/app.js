@@ -1,5 +1,5 @@
 // 카드 도감 — 홈/덱, flip(책장 넘김)·slide(다음 카드), 딥링크(#world=3.1)
-const BUILD = 'v70';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
+const BUILD = 'v71';   // 화면 표시 버전 — sw.js CACHE 번호와 같이 올릴 것
 const APP = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -865,6 +865,24 @@ function renderKorHist(tab){
   wireBody();
   window.scrollTo(0,0);
 }
+// 왕 계보 목록 — {h:구분 제목, sub, fold(접어 두기)} 줄로 묶고, tag 가 있으면 기록/설화/논란/위서 이름표
+const KING_TAG={record:['기록','tg-rec'],myth:['설화','tg-myth'],debate:['논란','tg-deb'],pseudo:['위서','tg-ps']};
+function khKingsHTML(d){
+  const row=k=>`<li class="king-row">
+      <span class="king-n">${k.n?k.n+'대':'·'}</span>
+      <span class="king-name">${k.tag?`<i class="king-tag ${KING_TAG[k.tag][1]}">${KING_TAG[k.tag][0]}</i>`:''}${esc(k.name)}</span>
+      <span class="king-reign">${esc(k.reign||'')}</span>
+      ${k.note?`<span class="king-note">${esc(k.note)}</span>`:''}
+    </li>`;
+  if(!d.kings.some(k=>k.h)) return `<ol class="king-list">${d.kings.map(row).join('')}</ol>`;
+  const groups=[]; d.kings.forEach(k=>{ if(k.h) groups.push({...k,items:[]}); else { if(!groups.length) groups.push({h:'',items:[]}); groups[groups.length-1].items.push(k); } });
+  const legend=d.legend?`<div class="king-legend">${Object.values(KING_TAG).map(([t,c])=>`<i class="king-tag ${c}">${t}</i>`).join('')}<span>기록 = 옛 역사책에 이름이 전함 · 설화 = 건국 이야기 · 논란 = 학계가 인정하지 않는 설 · 위서 = 가짜로 판정된 책</span></div>`:'';
+  return legend+groups.map(g=>{
+    const head=`<div class="king-sec"><b>${esc(g.h)}</b>${g.sub?`<small>${esc(g.sub)}</small>`:''}</div>`;
+    const list=`<ol class="king-list">${g.items.map(row).join('')}</ol>`;
+    return g.fold?`<details class="king-fold"><summary>${head}</summary>${list}</details>`:head+list;
+  }).join('');
+}
 function renderKorDynasty(id){
   const d=KH_DYN[id]; if(!d){ renderKorHist('dyn'); return; }
   KIND='korhist';
@@ -873,16 +891,10 @@ function renderKorDynasty(id){
     <div class="bar"><button class="bar-btn" id="back">‹ 왕 계보</button><div class="bar-title">${d.emoji} ${esc(d.name)}</div>
       ${isPres
         ? `<button class="bar-btn edit-btn ${EDIT?'on':''}" id="editBtn" title="대통령 사진 편집">${EDIT?'✎ 편집중':'✎ 편집'}</button>`
-        : `<div class="bar-count">${d.kings.length}대</div>`}</div>
+        : `<div class="bar-count">${d.countLabel||d.kings.length+'대'}</div>`}</div>
     <div class="geo-detail">
       <div class="kh-sub">${esc(d.period)}${d.note?` · ${esc(d.note)}`:''}</div>
-      ${isPres ? khPresHTML(d) : `<ol class="king-list">${d.kings.map(k=>`
-        <li class="king-row">
-          <span class="king-n">${k.n}대</span>
-          <span class="king-name">${esc(k.name)}</span>
-          <span class="king-reign">${esc(k.reign)}</span>
-          ${k.note?`<span class="king-note">${esc(k.note)}</span>`:''}
-        </li>`).join('')}</ol>`}
+      ${isPres ? khPresHTML(d) : khKingsHTML(d)}
     </div>`;
   document.getElementById('back').onclick=()=>history.back();
   const eb=document.getElementById('editBtn'); if(eb) eb.onclick=toggleEdit;
